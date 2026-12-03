@@ -1,6 +1,6 @@
 # 00 — Index
 
-> These specs describe **version 1.0.0** (2026-11-27), the app submitted to the BUSY Apps Catalog: no history here. Changes are in [CHANGELOG.md](../CHANGELOG.md), the rest is in git.
+> These specs describe **version 1.1.0** (2026-12-04), published in the BUSY Apps Catalog: no history here. Changes are in [CHANGELOG.md](../CHANGELOG.md), the rest is in git.
 
 ## Product
 
@@ -37,7 +37,7 @@ Every screen was checked on the real bar; the catalog screenshots in `screenshot
 
 - **Name "Bingo"**, understood everywhere; the 90-ball game is the one played in the UK and in France (*loto*). No "BUSY" in the name: it is the maker's trademark. **App id `net.foratier.bingo`**, repo `jforatier/busy-bar-bingo`, category `games`, MIT.
 - **Front = the room, back = the host.** The front (72×16) shows the ball just called; the back (160×80) shows the board of every number called.
-- **The look** ([02](02-design.md)): the five column balls spell BINGO on the title screen; a called ball is a pixel bingo ball beside its number in big white digits; the drum is a spinning cage the ball rolls out of; the host's board is drawn in the app's own pixel digits so a full row stays readable.
+- **The look** ([02](02-design.md)): full colour on the front, every screen on a background tinted by what it shows (the called ball's colour, a violet hall, a vivid burst for a win); glossy celluloid balls with their letter; a chrome drum on an oak stand the ball rolls out of, played by the firmware; the five column balls spell BINGO on the title screen; the host's board on the back in the app's own pixel digits so a full row stays readable.
 - **Two games, one app**: US 75-ball (B-I-N-G-O columns) and 90-ball (UK / French loto). The game is chosen when a new game starts, not buried in the settings.
 - **Two draw modes**: manual by default (Start spins, Start stops: the host runs the show), automatic as a setting (a random 2–4 s spin, a steady pace, Start pauses).
 - **Controls**: Start draws (the bar's big button, the one people reach for); the wheel steps back through the called balls; OK announces a win; OK held starts a new game after a confirmation; Back quits. The game is saved after every ball, so quitting never loses it.

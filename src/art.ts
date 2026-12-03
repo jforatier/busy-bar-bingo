@@ -1,5 +1,5 @@
 // What the app still assembles itself (specs/02): the host's board, one bitmap per row, from a 3×5 or 3×7 digit font.
-// The balls and the cage are computed at build time (scripts/pixels.mjs → src/art.gen.ts). Pure, tested from Node.
+// The front's images and animations, and the back's balls, are computed at build time (scripts/art.mjs). Pure, tested from Node.
 import { letter, type Game } from "./draw.ts";
 
 /** The key of a ball's colour in the generated art: its column letter in the 75-ball game, A (amber) in the 90. */

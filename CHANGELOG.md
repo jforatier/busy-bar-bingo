@@ -6,6 +6,31 @@ Each release opens with **Highlights**, written for people who use the app: they
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
+### Highlights
+
+- A new look for the whole show: every call on a background in its ball's colour, glossy bingo balls with their letter.
+- The drum is a chrome globe on an oak stand that turns smoothly; when it stops, the drawn ball rolls out and lands on the clack.
+- A burst of confetti on the fanfare when a card wins.
+- Questions show which button answers: Start or OK to go on, Back to go back.
+- When the app opens, the title balls land one by one on their notes.
+
+### Changed
+
+- The front's art is generated at build time as full-colour PNG images and firmware animations (`scripts/art.mjs`, written to `src/images/` and `src/animations/`), in place of 32-colour XPM bitmaps: backgrounds tinted by the ball's colour, celluloid balls with the letter in the image, the drum's loop, its stop and the ball rolling out, the title's arrival, the celebration's burst.
+- The drum turns at the firmware's 8 frames a second instead of frames sent by the app; `main.js` is 48 KB instead of 80 KB.
+- The 90-ball prize names are white over the celebration's background instead of rainbow letters.
+- The back's new-game screen shows a ball for each game, the chosen one lit.
+
+### Fixed
+
+- The title's animation and its sound start when the bar shows the app's first frame, so a slow start no longer cuts them.
+
+### Removed
+
+- `scripts/pixels.mjs` (the XPM balls, cage frames and growing ball), replaced by `scripts/art.mjs`.
+
 ## [1.0.0] - 2026-11-27
 
 ### Highlights
@@ -26,5 +51,6 @@ Each release opens with **Highlights**, written for people who use the app: they
 - Traditional nicknames of the numbers, scrolling under the number after the call (setting `nicknames`, off by default).
 - Launcher icons: a blue bingo ball.
 
-[Unreleased]: https://github.com/jforatier/busy-bar-bingo/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/jforatier/busy-bar-bingo/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/jforatier/busy-bar-bingo/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/jforatier/busy-bar-bingo/releases/tag/1.0.0

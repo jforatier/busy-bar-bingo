@@ -1,8 +1,8 @@
-Bingo turns your BUSY Bar into the caller of a bingo night. Press **Start**: the drum spins, a ball rolls out and lands, and a voice calls it. The room watches the front; the host checks cards on the back.
+Bingo turns your BUSY Bar into the caller of a bingo night, for a family evening, a classroom or a club. Press **Start**: a chrome drum turns on its oak stand, Start again and it stops, a glossy ball rolls out and lands on a wooden clack, and a voice calls it aloud. When a card wins, the bar fires confetti on a fanfare.
 
-## Both sides of the bar
+## The show and the board
 
-- **Front, for the room**: the drawn ball in its column's colour, its number big enough to read across the room.
+- **Front, for the room**: the drawn ball on a background in its colour, its number in big white digits, readable from across the room.
 - **Back, for the host**: the board of every number called, the last one highlighted. When a player shouts, the host checks the card on it in seconds.
 
 ## Two games

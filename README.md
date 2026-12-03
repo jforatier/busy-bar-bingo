@@ -6,11 +6,11 @@ Run a bingo night from your [BUSY Bar](https://busy.app): the drum spins, a voic
 
 The front display is for the room: the drum spins, the ball rolls out and lands, a voice calls it. The back display is for the host: the board of every number called, to check a winning card at a glance. US 75-ball bingo and 90-ball bingo (the UK game, the French *loto*), in English or French.
 
-![A draw on the BUSY Bar: after I 27, the cage spins, then ball O 72 rolls out and lands](docs/media/bingo.gif)
+![A draw on the BUSY Bar: the drum spins, stops, and the drawn ball rolls out and lands](docs/media/bingo.gif)
 
 ![The host's board on the back display: the numbers called are lit, the last one, G 52, inverted](docs/media/back.png)
 
-> **Status: version 1.0.0, submitted to the BUSY Apps Catalog.** How the app works and why is in [specs/](specs/00-index.md); changes are in [CHANGELOG.md](CHANGELOG.md).
+> **Status: version 1.1.0, published in the BUSY Apps Catalog.** How the app works and why is in [specs/](specs/00-index.md); changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Playing
 
@@ -34,7 +34,7 @@ Requirements: a BUSY Bar connected over USB and **Node 24** (Node 26 is not supp
 git clone https://github.com/jforatier/busy-bar-bingo
 cd busy-bar-bingo
 npm install
-npm run build                 # generates sounds, voice, bitmaps and nicknames, then dist/net.foratier.bingo.tgz
+npm run build                 # generates sounds, voice, art and nicknames, then dist/net.foratier.bingo.tgz
 npm run app:install && npm run app:run
 ```
 
@@ -42,7 +42,7 @@ npm run app:install && npm run app:run
 
 ## How it is made
 
-Everything the bar shows or plays is made by this repo: the sounds are synthesized by `scripts/sfx.mjs`, the pixel art is computed by `scripts/pixels.mjs`, both during the build. The bar's JavaScript engine is slow, so the app only picks and moves ready-made bitmaps. The voice clips are generated once by `scripts/voice_gen.py` and committed in `voice/`, because the catalog builds the app offline. The code map, conventions and checks are in [specs/10](specs/10-quality.md).
+Everything the bar shows or plays is made by this repo: the sounds are synthesized by `scripts/sfx.mjs`, the pixel art (full-colour images and firmware animations) is drawn by `scripts/art.mjs`, both during the build. The bar's JavaScript engine is slow, so the app only names ready-made images and animations, and the firmware plays them. The voice clips are generated once by `scripts/voice_gen.py` and committed in `voice/`, because the catalog builds the app offline. The code map, conventions and checks are in [specs/10](specs/10-quality.md).
 
 ## Contributing
 

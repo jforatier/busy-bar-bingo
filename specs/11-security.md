@@ -19,4 +19,4 @@
 
 ## Last audit
 
-Version 1.0.0: `npm audit --omit=dev` finds 0 vulnerabilities (nothing that ships). The full audit reports only Vite's dev server (above). No network code, no secrets in the tree. Earlier audits are in git.
+Version 1.1.0: `npm audit --omit=dev` finds 0 vulnerabilities (nothing that ships). The full audit reports only Vite's dev server (above). No network code, no secrets in the tree. Earlier audits are in git.

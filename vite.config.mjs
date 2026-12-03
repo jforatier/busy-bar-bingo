@@ -1,10 +1,10 @@
 // `busy-cli build` hands Vite its own config, and Vite merges this file into it. Before the app is bundled, the
 // plugins generate what the app needs, all git-ignored: the sounds (src/sounds/*.snd), the voice clips converted from
-// voice/ (src/sounds/<lang>_*.snd, src/voice.gen.ts), the bitmaps (src/art.gen.ts) and the measured nicknames
+// voice/ (src/sounds/<lang>_*.snd, src/voice.gen.ts), the pixel art (src/images/, src/animations/, src/art.gen.ts) and the measured nicknames
 // (src/nicknames.gen.ts). So a clean clone builds with `busy-cli build` alone, as the BUSY Apps Catalog does.
 import { readFileSync } from 'node:fs';
 import { buildSounds } from './scripts/sfx.mjs';
-import { writeArt } from './scripts/pixels.mjs';
+import { writeArt } from './scripts/art.mjs';
 import { buildVoice } from './scripts/voice.mjs';
 import { writeNicknames } from './scripts/nicknames.mjs';
 
@@ -25,7 +25,7 @@ const notices = {
 export default {
   plugins: [
     { name: 'sounds', buildStart: buildSounds },
-    { name: 'art', buildStart: writeArt },
+    { name: 'art', buildStart: () => writeArt() },
     { name: 'voice', buildStart: buildVoice },
     { name: 'nicknames', buildStart: writeNicknames },
     notices,

@@ -23,15 +23,15 @@ Sources: the catalog's `CONTRIBUTING.md` and `TERMS.md`, the [official rules](ht
 
 | Item | State |
 |---|---|
-| Public repo `jforatier/busy-bar-bingo` | to create |
+| Public repo `jforatier/busy-bar-bingo` | done |
 | `LICENSE` (MIT, standard text) | done |
 | `package-lock.json` committed | in the tree |
-| `src/appmeta/manifest.json`: id `net.foratier.bingo`, name `Bingo`, version, api_version | done (1.0.0) |
+| `src/appmeta/manifest.json`: id `net.foratier.bingo`, name `Bingo`, version, api_version | done (1.1.0) |
 | Icons 8×8 front, 11×11 back | done (`src/appmeta/`) |
-| Builds from a clean copy with `npm ci --ignore-scripts` + `busy-cli build` | done (212 files, `main.js` 80 KiB) |
-| Tested on the latest release firmware (real bar) and in the official emulator, emulator `check` run | done: firmware 1.5.1 on a real bar, 1.4.1 in the emulator (a game played on each); `check` 52 of 66 pass, the one failure is the missing public repository, the others are checked on the pull request |
-| Screenshots: 3–5 front 72×16, 1–2 back 160×80 raw with the system icons (the catalog's norm) | done: `screenshots/front-1…5`, `back-1…2` |
-| `CHANGELOG.md` `[1.0.0]` with Highlights; tag `1.0.0` | changelog done; tag at submission |
+| Builds from a clean copy with `npm ci --ignore-scripts` + `busy-cli build` | done (275 files, `main.js` 48 KB) |
+| Tested on the latest release firmware (real bar) and in the official emulator, emulator `check` run | done: firmware 1.5.1 on a real bar, 1.4.1 in the emulator (a game played on each); `check` run before 1.0.0, none failing; the others are checked on the pull request |
+| Screenshots: up to 10 front 72×16, 1–2 back 160×80 raw with the system icons (the catalog's norm) | done: `screenshots/front-1…10`, `back-1…2` |
+| `CHANGELOG.md` `[1.1.0]` with Highlights; tag `1.1.0` | changelog done; tag at submission |
 | Fork of the catalog adding only `applications/net.foratier.bingo/manifest.yml` | at submission |
 
 ## Catalog texts
@@ -45,7 +45,7 @@ sourcecode:
   type: git
   location:
     origin: https://github.com/jforatier/busy-bar-bingo.git
-    commit_sha: <40 chars>  # tag 1.0.0
+    commit_sha: <40 chars>  # tag 1.1.0
 category: games
 short_description: <catalog.json>
 description: |
@@ -54,10 +54,15 @@ changelog: |
   <the release's Highlights>
 screenshots:
   - screenshots/front-1.png   # cover: the title, five balls spelling BINGO
-  - screenshots/front-2.png   # the cage spinning
+  - screenshots/front-2.png   # the drum spinning
   - screenshots/front-3.png   # a called ball, G 52
   - screenshots/front-4.png   # a nickname scrolling
-  - screenshots/front-5.png   # FULL HOUSE! (90 balls)
+  - screenshots/front-5.png   # B 7
+  - screenshots/front-6.png   # O 71
+  - screenshots/front-7.png   # the 90-ball game, 88
+  - screenshots/front-8.png   # BINGO? while the host checks a card
+  - screenshots/front-9.png   # the celebration's burst (75 balls)
+  - screenshots/front-10.png  # FULL HOUSE! (90 balls)
 back_screenshots:
   - screenshots/back-1.png    # the board at the same moment as front-3
   - screenshots/back-2.png    # the 90-ball board while the host checks a card

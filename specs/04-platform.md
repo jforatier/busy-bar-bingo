@@ -10,9 +10,9 @@ BUSY Bar facts this app relies on, verified on a real bar running firmware 1.4.1
 
 ## The JavaScript engine
 
-- **Never build a bitmap pixel by pixel on the bar.** Drawing a 72×16 cage per frame and a 148×80 board that way in the app blocked the engine until the bar restarted. The bitmaps are computed at build time; the board's rows are joined from cached pieces (the engine copies a string on every `+=`).
-- The heap is raised to 256 KiB (`heap_size_kib`): the generated bitmaps (about 38 KB of text) live in memory with the display sender's copies of what it sent.
-- The app takes about 4 s to start: the firmware shows its loading screen while the script and its generated data load, then the title plays.
+- **Never build a bitmap pixel by pixel on the bar.** Drawing a 72×16 bitmap per frame and a 148×80 board that way in the app blocked the engine until the bar restarted. The images and animations are computed at build time and looping motion is played by the firmware; the board's rows are joined from cached pieces (the engine copies a string on every `+=`).
+- The heap is raised to 256 KiB (`heap_size_kib`): the back's bitmaps (a few KB of text) live in memory with the display sender's copies of what it sent.
+- The app takes about 5 s to start: the firmware shows its loading screen while the script loads, then the title plays from the first frame the bar shows.
 - A screen change that builds the whole board (a new game) shows about 1.2 s after the press; a landing, which rebuilds one or two rows, is quick.
 
 ## Input

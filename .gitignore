@@ -25,8 +25,10 @@ __pycache__/
 specs/21-promotion.md
 specs/ui-mockups/
 
-# Generated during the build: sounds (scripts/sfx.mjs, scripts/voice.mjs), bitmaps (scripts/pixels.mjs), nicknames (scripts/nicknames.mjs)
+# Generated during the build: sounds (scripts/sfx.mjs, scripts/voice.mjs), pixel art (scripts/art.mjs), nicknames (scripts/nicknames.mjs)
 src/sounds/
 src/art.gen.ts
+src/images/
+src/animations/
 src/voice.gen.ts
 src/nicknames.gen.ts

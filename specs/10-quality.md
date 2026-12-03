@@ -13,7 +13,7 @@ How the code is kept small and reviewable. The BUSY catalog runs automated check
 | `src/appmeta/` | Manifest, settings schema, launcher icons |
 | `shared/device.ts` | The device client (official template) |
 | `scripts/sfx.mjs` | Sound effects, synthesized (build) |
-| `scripts/pixels.mjs` | Balls, cage frames, growing ball as XPM bitmaps (build) |
+| `scripts/art.mjs` | Every image (PNG) and animation (`.anim`) of the front, and the back's balls as XPM (build) |
 | `scripts/voice.mjs` | Committed voice clips → the bar's `.snd`, with their lengths (build) |
 | `scripts/nicknames.mjs` | The nickname lists, with their widths measured in the bar's font (build) |
 | `scripts/voice_gen.py` | Generates the voice clips with a speech model (run by hand, not by the build) |
@@ -22,7 +22,7 @@ How the code is kept small and reviewable. The BUSY catalog runs automated check
 | `voice/<lang>/` | Voice clips, 22 050 Hz raw PCM, committed |
 | `.github/` | CI, release and Dependabot; issue forms and the pull request template |
 
-Generated files (`src/*.gen.ts`, `src/sounds/`) are git-ignored and rebuilt by every build through `vite.config.mjs`.
+Generated files (`src/*.gen.ts`, `src/sounds/`, `src/images/`, `src/animations/`) are git-ignored and rebuilt by every build through `vite.config.mjs`.
 
 ## Conventions
 
@@ -40,7 +40,7 @@ Run before every commit; CI runs the same on each push and pull request:
 ```sh
 npm test            # node --test: draw, board rows, bitmaps, sounds, voice clips, nicknames, changelog
 npm run changelog   # CHANGELOG.md format, versions in sync
-npm run build       # busy-cli build → dist/net.foratier.bingo.tgz; generates the sounds, voice, bitmaps, nicknames first
+npm run build       # busy-cli build → dist/net.foratier.bingo.tgz; generates the sounds, voice, art, nicknames first
 npm run typecheck   # tsc, after the build (it imports the generated src/*.gen.ts)
 ```
 

@@ -18,6 +18,9 @@ const lastEl: Record<string, El> = {};
 /** A frame, or a function that builds it when it is sent: a frame waiting for the draw in flight would be stale. */
 let pending: El[] | (() => El[]) | null = null;
 let drawing = false;
+/** When the first draw was shown: the firmware's loading screen stays up until then, several seconds after start. */
+let firstShown = 0;
+export const firstShownAt = () => firstShown;
 
 /** Draws a frame: at most one draw in flight, and only the latest frame waits behind it. */
 export function show(frame: El[] | (() => El[])): void {
@@ -60,6 +63,7 @@ async function flush(): Promise<void> {
     if (out.length === 0) continue;
     try {
       await device.DisplayDraw({ application_name: APP, priority: 50, elements: out as never });
+      if (!firstShown) firstShown = Date.now();
     } catch (err) {
       report(err);
       for (const id in sent) delete sent[id]; // resend everything next frame

@@ -1,30 +1,26 @@
-// Bingo: the screens and controls of specs/01, drawn as specs/02 describes. The draw itself is src/draw.ts; the bitmaps
-// are computed at build time (src/art.gen.ts) and the board's rows by src/art.ts. This file holds the state machine,
+// Bingo: the screens and controls of specs/01, drawn as specs/02 describes. The draw itself is src/draw.ts; the art
+// is computed at build time (scripts/art.mjs → src/art.gen.ts) and the board's rows by src/art.ts. This file holds the state machine,
 // the clock and the inputs. Nothing here works pixel by pixel: the bar's engine is too slow for it.
 import { device } from "@shared/device";
-import { APP, type El, rect, report, show, text } from "./display.ts";
+import { APP, type El, firstShownAt, rect, report, show, text } from "./display.ts";
 import {
   type Game, type Prize, type State, PRIZES, confirmWin, draw, isOver, label, letter, newGame, prizeAtStake, remaining,
   restore, save,
 } from "./draw.ts";
 import { BOARD, boardRow, keyOf, rowKey, rowY } from "./art.ts";
-import { ART, CAGE_FRAMES, GROW_STEPS } from "./art.gen.ts";
+import { ART } from "./art.gen.ts";
 import { VOICE_MS } from "./voice.gen.ts";
 import { NICKNAMES } from "./nicknames.gen.ts";
 
 // ---------- Timing ----------
 
 const TICK_MS = 40;
-/** Title ball k lands at TITLE_FIRST + k × TITLE_STEP seconds, on its note in sounds/title.snd (scripts/sfx.mjs). */
-const TITLE_FIRST = 0.15;
-const TITLE_STEP = 0.16;
+/** The title screen: its anim lands each ball on its note of sounds/title.snd (scripts/art.mjs, scripts/sfx.mjs). */
 const TITLE_S = 1.6;
 /** The longest spin, in seconds: the length of sounds/spin.snd. */
 const SPIN_MAX_S = 10;
 /** Seconds the drum takes to stop and the ball to land after the stop (the clack of sounds/out.snd). */
 const LAND_S = 0.6;
-/** Turns of the cage loop per second while it spins. */
-const CAGE_LOOPS_PER_S = 1;
 /** The celebration lasts the announced prize plus this, in seconds. */
 const WIN_S = 2.2;
 /** Between the letter and the number of a call, and after the clack before the voice. */
@@ -36,13 +32,9 @@ const HISTORY_IDLE_MS = 5000;
 // ---------- Colours and texts ----------
 
 const WHITE = "#FFFFFFFF";
-const BLACK = "#000000FF";
 const DIM = "#FFFFFF59";
 const GREY = "#FFFFFF99";
 const AMBER = "#FFB000FF";
-const RAINBOW = ["#FF3D8BFF", "#FFB000FF", "#FFE14DFF", "#3DDC84FF", "#3DDCFFFF", "#B04DFFFF"];
-/** The text colour of a call: its column's colour (N, grey on the ball, is white here), amber in the 90-ball game. */
-const INK: Record<string, string> = { B: "#2F6BFFFF", I: "#FF2E2EFF", N: WHITE, G: "#22D35AFF", O: AMBER, A: AMBER };
 /** `bold` advances, spacing included, measured with busy-lib's `textWidth`; 7 for the others. */
 const BOLD: Record<string, number> = { E: 6, F: 6, I: 5, J: 6, L: 6, M: 10, N: 8, V: 8, W: 11, "!": 4, " ": 5 };
 type Lang = "en" | "fr";
@@ -138,6 +130,7 @@ let nickUntil = 0;
 let still: El[] | null = null;
 
 function go(s: Screen): void {
+  if (s !== "wait") shot = []; // the drum's one-shots stay only on the call they brought
   screen = s;
   since = Date.now();
   still = null;
@@ -158,44 +151,31 @@ const xpmEl = (id: string, data: string, x = 0, y = 0, extra: object = {}): El =
   id, type: "xpmbitmap", x, y, data, align: "top_left", z_index: 0, ...extra,
 });
 
-/** The 16×16 ball of a number, in its column's colour (75) or amber (90). */
-const ball16 = (g: Game, n: number) => ART.ball16[keyOf(g, n) as keyof typeof ART.ball16];
+/** A still from src/images/ (scripts/art.mjs). */
+const img = (id: string, name: string, x = 0, z = 0): El => ({
+  id, type: "image", path: `images/${name}.png`, x, y: 0, align: "top_left", z_index: z,
+});
 
-/** The called ball: the 16×16 ball (75: its letter on the white disc) and the number, big. */
-function frontBall(g: Game, n: number, colour: string): El[] {
-  const els = [xpmEl("ball", ball16(g, n)), text("num", String(n), "extra_large", 45, 1, colour, { align: "top_mid" })];
-  if (g === 75) els.push(text("letter", letter(n), "bold", 8, 2, BLACK, { align: "top_mid", z_index: 2 }));
-  return els;
+/** An animation from src/animations/, played by the firmware at its own frame rate. */
+const ani = (id: string, name: string, x: number, z: number, loop: boolean, extra: object = {}): El => ({
+  id, type: "animation", path: `animations/${name}.anim`, x, y: 0, align: "top_left", z_index: z, loop, ...extra,
+});
+
+/**
+ * The bar replays a one-shot animation only under a new path, so each one exists twice (`_a`, `_b`) and every new
+ * draw of one takes the other copy.
+ */
+let copy = "b";
+const nextCopy = () => (copy = copy === "a" ? "b" : "a");
+
+/** The called ball on its colour's background: level 2 for the ball in play, 1 for the history. */
+function frontBall(g: Game, n: number, level: 1 | 2, colour: string): El[] {
+  const k = keyOf(g, n);
+  return [img("bg", `bg_${k}${level}`), img("ball", `ball_${k}`, 0, 3),
+    text("num", String(n), "extra_large", 45, 1, colour, { align: "top_mid", z_index: 4 })];
 }
 
-/** The five title balls B-I-N-G-O, ball k raised by lift[k] pixels, with their letters. */
-function balls(lift: number[]): El[] {
-  const els: El[] = [];
-  for (let k = 0; k < 5; k++) {
-    els.push(xpmEl(`t${k}`, ART.ball16["BINGO"[k] as "B"], 14 * k - 2, -lift[k]));
-    els.push(text(`l${k}`, "BINGO"[k], "bold", 14 * k + 6, 2 - lift[k], BLACK, { align: "top_mid", z_index: 2 }));
-  }
-  return els;
-}
-
-function titleLift(t: number): number[] {
-  const lift: number[] = [];
-  for (let k = 0; k < 5; k++) {
-    const land = TITLE_FIRST + k * TITLE_STEP;
-    if (t < land - 0.14) lift.push(40);
-    else if (t < land) lift.push(Math.round(16 * ((land - t) / 0.14) ** 2)); // falls
-    else if (t - land < 0.18) lift.push(Math.round(3 * Math.sin(((t - land) / 0.18) * Math.PI))); // one bounce
-    else lift.push(0);
-  }
-  return lift;
-}
-
-/** The celebration: the title balls hop in a wave. */
-const hopLift = (t: number) =>
-  [0, 1, 2, 3, 4].map((k) => Math.round(3 * Math.max(0, Math.sin(2 * Math.PI * (t * 1.6 - k * 0.12)))));
-
-/** Letters riding a wave: letter i's lift at t seconds. */
-const wave = (t: number, i: number) => Math.round(2 * Math.max(0, Math.sin(2 * Math.PI * (t * 1.6 - i * 0.1))));
+const titleBalls = (bg: string): El[] => [img("bg", bg), img("balls", "title_balls", 0, 1)];
 
 const widthOf = (s: string) => {
   let w = 0;
@@ -204,100 +184,113 @@ const widthOf = (s: string) => {
 };
 
 /**
- * Words in `bold`, one element per letter so each can take its colour and ride a wave (t in seconds, or null). Wider
- * than the screen ("DOUBLE QUINE !"), they break at the last space onto two lines (caps on rows 0-6 and 8-14).
+ * Words in `bold`, centred. Wider than the screen ("DOUBLE QUINE !"), they break at the last space onto two lines
+ * (caps on rows 0-6 and 8-14); a single line sits at y1.
  */
-function word(s: string, colours: string[], t: number | null): El[] {
+function word(s: string, colour: string, y1 = 2): El[] {
   const cut = s.lastIndexOf(" ", s.length - 3); // never before a lone "!" or "?"
   const lines = widthOf(s) > 70 && cut > 0 ? [s.slice(0, cut), s.slice(cut + 1)] : [s];
-  const els: El[] = [];
-  let i = 0;
-  lines.forEach((line, row) => {
-    let x = 36 - Math.floor(widthOf(line) / 2);
-    const y = lines.length === 1 ? 2 : row === 0 ? -2 : 6;
-    for (const c of line) {
-      // Two lines fill the screen: only a single line has room to ride the wave.
-      const dy = t === null || lines.length > 1 ? 0 : -wave(t, i);
-      if (c !== " ") els.push(text(`w${i}`, c, "bold", x, y + dy, colours[i % colours.length]));
-      x += BOLD[c] ?? 7;
-      i++;
-    }
+  return lines.map((line, row) => text(`w${row}`, line, "bold", 36 - Math.floor(widthOf(line) / 2),
+    lines.length === 1 ? y1 : row === 0 ? -2 : 6, colour, { z_index: 4 }));
+}
+
+/** A question on the hall background, with the pills of the buttons that answer it when it fits on one line. */
+function question(s: string, colour: string, keys: ("START" | "OK" | "BACK")[]): El[] {
+  const one = widthOf(s) <= 70;
+  const els = [img("bg", "bg_hall1"), ...word(s, colour, one ? -2 : 2)];
+  if (!one) return els;
+  const gap = 6;
+  let x = 36 - Math.floor((keys.reduce((sum, k) => sum + ART.PILL[k].w, 0) + gap * (keys.length - 1)) / 2);
+  keys.forEach((k, i) => {
+    const p = ART.PILL[k];
+    els.push({ ...img(`p${i}`, `pill_${k}`, x, 1), y: 8 },
+      text(`pt${i}`, k, "small", x + Math.floor(p.w / 2), 7, p.ink, { align: "top_mid", z_index: 2 }));
+    x += p.w + gap;
   });
   return els;
 }
 
+/** The drum's elements from the stop to the next screen: kept unchanged so the one-shots play to their end. */
+let shot: El[] = [];
+
 /**
- * The drum t seconds after the press: the cage spins until the stop, slows to a halt over LAND_S, and the ball rolls
- * out to the left, growing into the 16×16 ball as it lands.
+ * The stop, sent in one draw: the hall fading into the ball's colour, the drum slowing from where its loop is (one
+ * section per phase of its wires, so they never jump back), the drawn ball rolling out to land at LAND_S.
  */
-function drum(g: Game, t: number): El[] {
-  const u = Math.max(0, Math.min(t - stopAt, LAND_S));
-  const turns = CAGE_LOOPS_PER_S * (Math.min(t, stopAt) + u - (u * u) / (2 * LAND_S));
-  const els: El[] = [];
-  if (u < 0.3) els.push(xpmEl("cage", ART.cage[g][Math.floor(turns * CAGE_FRAMES) % CAGE_FRAMES], 28, 0));
-  if (t >= stopAt) {
-    const e = 1 - (1 - u / LAND_S) ** 3;
-    const x = 36 + (8 - 36) * e;
-    const y = 8 + (1 - e) * 5 * Math.abs(Math.sin(e * Math.PI * 1.5)); // a little bounce as it rolls
-    const sprite = ART.grow[keyOf(g, ball) as keyof typeof ART.grow][Math.round(e * (GROW_STEPS - 1))];
-    els.push(xpmEl("grow", sprite, Math.round(x - 8), Math.round(y - 8), { z_index: 1 }));
-  }
-  return els;
+function stopShot(g: Game, t: number): El[] {
+  const c = nextCopy();
+  const k = keyOf(g, ball);
+  return [ani("fade", `fade_hall2_${c}`, 0, 2, false), img("bg", `bg_${k}2`),
+    ani("drum", `stop${g}_${c}`, ART.DRUM.x, 3, false, { section: `p${Math.floor(t * ART.DRUM.fps) % 3}` }),
+    ani("out", `out_${k}_${c}`, 0, 5, false)];
 }
+
+/** The celebration's burst, started with the fanfare (fanfareAt), or null before it. */
+let burst: El | null = null;
+let fanfareAt = 0;
 
 function front(now: number): El[] {
   const t = (now - since) / 1000;
   const g = game?.game ?? pick;
   switch (screen) {
     case "title":
-      return balls(titleLift(t));
+      // The anim lands each ball on its note; once it has played, the still image under it holds the same pixels.
+      return [img("bg", "bg_hall2"), ani("title", "title", 0, 2, false)].concat(t >= ART.TITLE_S ? [img("balls", "title_balls", 0, 1)] : []);
     case "new": {
-      const m75 = xpmEl("m75", ART.ball8.B, 6, 4, { opacity: pick === 75 ? 100 : 35 });
-      const m90 = xpmEl("m90", ART.ball8.A, 40, 4, { opacity: pick === 90 ? 100 : 35 });
-      return [m75, m90, text("t75", "75", "bold", 16, 2, pick === 75 ? WHITE : "#FFFFFF4D"),
-        text("t90", "90", "bold", 50, 2, pick === 90 ? WHITE : "#FFFFFF4D")];
+      const on = (n: Game) => (pick === n ? WHITE : "#FFFFFF4D");
+      return [img("bg", `bg_new${pick}`), img("m75", pick === 75 ? "ball_B" : "ball_B_off", 2, 1),
+        text("t75", "75", "bold", 20, 2, on(75), { z_index: 4 }), img("m90", pick === 90 ? "ball_A" : "ball_A_off", 38, 1),
+        text("t90", "90", "bold", 56, 2, on(90), { z_index: 4 })];
     }
     case "confirm":
-      return word("NEW GAME?", [WHITE], null);
+      return question("NEW GAME?", WHITE, ["START", "BACK"]);
     case "spin":
-      return drum(g, t);
+      if (t < stopAt) return [img("bg", "bg_hall2"), ani("drum", `drum${g}`, ART.DRUM.x, 3, true)];
+      return shot;
     case "history": {
       const n = game!.called[histIndex];
-      return frontBall(g, n, GREY).concat(text("pos", `#${histIndex + 1}`, "small", 71, -1, DIM, { align: "top_right" }));
+      return frontBall(g, n, 1, GREY).concat(text("pos", `#${histIndex + 1}`, "small", 71, -1, ART.ACCENT[keyOf(g, n) as "B"] + "B0",
+        { align: "top_right", z_index: 4 }));
     }
     case "check":
-      return word(CHECK[lang][prizeAtStake(game!) ?? "bingo"], [AMBER], null);
-    case "win":
-      return g === 75 ? balls(hopLift(t)) : word(WIN[lang][won], RAINBOW, t);
+      return question(CHECK[lang][prizeAtStake(game!) ?? "bingo"], AMBER, ["OK", "BACK"]);
+    case "win": {
+      // The prize reads while the voice calls it; the burst comes with the fanfare. In the 75-ball game the burst
+      // carries the balls (hopping), then ends on the still balls.
+      const rest = g === 75 ? titleBalls("bg_win3") : [img("bg", "bg_win3"), ...word(WIN[lang][won], WHITE)];
+      if (now < fanfareAt) return rest;
+      if (!burst) burst = ani("fx", `win${g}_${nextCopy()}`, 0, 2, false);
+      if (g === 90) return rest.concat(burst);
+      return now < fanfareAt + ART.WIN_S * 1000 ? [img("bg", "bg_win3"), burst] : rest.concat(burst);
+    }
     case "over": {
-      if (prizeAtStake(game!) !== null) return word("ALL OUT!", [WHITE], null); // every ball out, the last prize not won
-      return g === 75 ? balls([0, 0, 0, 0, 0]) : word(WIN[lang][PRIZES[g][PRIZES[g].length - 1]], RAINBOW, null);
+      if (prizeAtStake(game!) !== null) return [img("bg", "bg_hall1"), ...word("ALL OUT!", WHITE)]; // the last prize not won
+      return g === 75 ? titleBalls("bg_win2") : [img("bg", "bg_win2"), ...word(WIN[lang][PRIZES[g][PRIZES[g].length - 1]], WHITE)];
     }
     default: {
       // wait
       const called = game!.called;
       const n = called[called.length - 1];
       let els: El[];
-      if (nick && now >= nickFrom && now < nickUntil) {
+      if (!called.length) els = titleBalls("bg_hall2");
+      else if (nick && now >= nickFrom && now < nickUntil) {
         // The nickname (specs/02): the number on a `bold` top line, the nickname scrolling in `small` underneath and
-        // sliding out of sight behind the ball (a black square under the ball, over the text).
-        els = [
-          xpmEl("ball", ball16(g, n), 0, 0, { z_index: 2 }),
-          rect("mask", 0, 0, 16, 16, "#000000FF", 1),
-          text("num", String(n), "bold", 19, -2, WHITE),
-          text("nick", nick[0], "small", 72 - (NICK_SPEED * (now - nickFrom)) / 1000, 6, INK[keyOf(g, n)]),
-        ];
-        if (g === 75) els.push(text("letter", letter(n), "bold", 8, 2, BLACK, { align: "top_mid", z_index: 3 }));
+        // sliding behind the ball, under a mask cut from the same background.
+        const k = keyOf(g, n);
+        els = [img("bg", `bg_${k}2`), img("mask", `bgl_${k}2`, 0, 2), img("ball", `ball_${k}`, 0, 3),
+          text("num", String(n), "bold", 19, -2, WHITE, { z_index: 4 }),
+          text("nick", nick[0], "small", 72 - (NICK_SPEED * (now - nickFrom)) / 1000, 6, ART.ACCENT[k as "B"] + "FF", { z_index: 1 })];
       } else {
-        els = called.length ? frontBall(g, n, WHITE) : balls([0, 0, 0, 0, 0]);
+        els = frontBall(g, n, 2, WHITE);
       }
-      if (auto && running) {
-        const k = Math.max(0, Math.min(1, 1 - (nextAt - now) / paceMs));
-        els.push(rect("prog", 18, 15, Math.round(54 * k), 1, "#FFB00080"));
-      } else if (auto) {
-        els.push(text("pause", "II", "small", 71, -1, DIM, { align: "top_right" }));
+      if (called.length && auto) {
+        const accent = ART.ACCENT[keyOf(g, n) as "B"];
+        if (running) {
+          const k = Math.max(0, Math.min(1, 1 - (nextAt - now) / paceMs));
+          els.push(rect("prog", 18, 15, Math.round(54 * k), 1, accent + "99", 4));
+        } else els.push(text("pause", "II", "small", 71, -1, accent + "B0", { align: "top_right", z_index: 4 }));
       }
-      return els;
+      return shot.length ? shot.concat(els) : els;
     }
   }
 }
@@ -349,6 +342,8 @@ function backFrame(): El[] {
         display: "back",
       }),
       text("b4", "WHEEL  change     START  play", "small", 0, 66, WHITE, { display: "back" }),
+      xpmEl("bb75", pick === 75 ? ART.BACK.ball75 : ART.BACK.ball75_off, 104, 10, { display: "back" }),
+      xpmEl("bb90", pick === 90 ? ART.BACK.ball90 : ART.BACK.ball90_off, 126, 10, { display: "back" }),
     ];
   }
   const g = game!;
@@ -380,6 +375,7 @@ function afterTitle(): void {
 function startSpin(): void {
   if (!game || !remaining(game).length || prizeAtStake(game) === null) return;
   nick = null;
+  shot = [];
   ball = draw(game)!;
   stopAt = Infinity;
   spinFor = 2 + 2 * Math.random();
@@ -390,6 +386,7 @@ function startSpin(): void {
 function stopSpin(t: number): void {
   if (stopAt !== Infinity) return;
   stopAt = t;
+  shot = stopShot(game!.game, t);
   sound("out"); // cuts the spin: the bar plays one sound at a time
 }
 
@@ -421,8 +418,18 @@ function resume(): void {
   go(remaining(game!).length ? "wait" : "over");
 }
 
+let titleShown = false;
+
 function tick(): void {
   const now = Date.now();
+  if (screen === "title" && !titleShown) {
+    // The title's anim and its sound start when the bar shows the first frame, not when the app starts.
+    if (firstShownAt()) {
+      titleShown = true;
+      since = firstShownAt();
+      sound("title");
+    } else since = now;
+  }
   const t = (now - since) / 1000;
   if (screen === "title" && t >= TITLE_S) return afterTitle();
   if (screen === "spin") {
@@ -500,6 +507,8 @@ function input(key: string, action: string, delta: number): void {
       store();
       const said = voice([won]);
       winS = WIN_S + voiceMs(said) / 1000;
+      fanfareAt = Date.now() + voiceMs(said);
+      burst = null;
       chain(said.concat(fx("win"))); // the prize called, then the fanfare
       return go("win");
     }
@@ -537,7 +546,6 @@ async function main(): Promise<void> {
     report(err);
   }
   await loadSettings();
-  sound("title");
   go("title");
   const timer = setInterval(tick, TICK_MS);
 
